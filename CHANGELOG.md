@@ -1,12 +1,9 @@
-# [2.3.0](https://github.com/TheLearningHubOrg/learn-mongodb/compare/v2.2.0...v2.3.0) (2026-11-03)
+# [2.4.0](https://github.com/TheLearningHubOrg/learn-mongodb/compare/v2.2.0...v2.4.0) (2026-11-03)
 
 
 ### Features
 
-* restructure the guide to the 7-stage standard and deepen stages 1-3 (document model, schema design, aggregation and indexing)
-* add eight self-checking mongosh example scripts (`examples/mongosh`) and a runner
-* starter API: `/health`, port 8080 on 0.0.0.0, input sanitising, pipeline guard, 4xx error mapping and a live MongoDB test suite
-* CI with a MongoDB 8 service, multi-stage Docker image on node:24-alpine, MIT licence
+* restructure to the 7-stage standard, deepen stages 1-3, add starter project, CI, Docker and releases ([e1b2a4f](https://github.com/TheLearningHubOrg/learn-mongodb/commit/e1b2a4ff44171dedf4e792b6f0313bd899674d64))
 
 
 
@@ -43,15 +40,6 @@
 ### Features
 
 * Create CODE_OF_CONDUCT.md ([0fd4758](https://github.com/TheLearningHubOrg/learn-mongodb/commit/0fd4758c93a5449a11a3789003d511ff04a07548))
-
-
-
-# [1.13.0](https://github.com/TheLearningHubOrg/learn-mongodb/compare/v1.12.0...v1.13.0) (2024-02-04)
-
-
-### Features
-
-* Create CONTRIBUTING.md ([3fc72ab](https://github.com/TheLearningHubOrg/learn-mongodb/commit/3fc72abc6c46c095146227d255fe8dd51963ddd5))
 
 
 
