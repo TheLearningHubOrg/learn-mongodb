@@ -1,11 +1,11 @@
 # Contributing
 
 Thank you for considering contributing to this project! By this, you
-agree to abide by the [Code Of Conduct](https://github.com/manthanank/learn-mongodb/blob/main/CODE_OF_CONDUCT.md).
+agree to abide by the [Code Of Conduct](https://github.com/TheLearningHubOrg/learn-mongodb/blob/main/CODE_OF_CONDUCT.md).
 
 ## How to Contribute
 
-- If you find a bug, please [open an issue](https://github.com/manthanank/learn-mongodb/issues).
+- If you find a bug, please [open an issue](https://github.com/TheLearningHubOrg/learn-mongodb/issues).
 - If you want to contribute code, please follow these steps:
   1. Fork the repository.
   2. Create a new branch for your feature or bug fix.

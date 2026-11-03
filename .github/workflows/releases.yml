@@ -1,5 +1,4 @@
 name: Releases
-
 on:
   push:
     branches:
@@ -13,19 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Check for PA_TOKEN
+      - name: Check Personal Access Token
         id: check_token
         run: |
           if [ -n "${{ secrets.PA_TOKEN }}" ]; then
             echo "has_token=true" >> $GITHUB_OUTPUT
           else
             echo "has_token=false" >> $GITHUB_OUTPUT
-            echo "::notice::PA_TOKEN not configured. Skipping automated release."
+            echo "PA_TOKEN secret not configured; skipping automated release creation."
           fi
 
       - name: Conventional Changelog Action
@@ -34,14 +30,13 @@ jobs:
         uses: TriPSs/conventional-changelog-action@v5
         with:
           github-token: ${{ secrets.PA_TOKEN }}
-          version-file: './package.json,./releases.json'
+          version-file: './releases.json,./package.json'
 
       - name: Create Release
         if: steps.check_token.outputs.has_token == 'true' && steps.changelog.outputs.skipped == 'false'
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.PA_TOKEN }}
           tag_name: ${{ steps.changelog.outputs.tag }}
           name: ${{ steps.changelog.outputs.tag }}
           body: ${{ steps.changelog.outputs.clean_changelog }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.PA_TOKEN }}

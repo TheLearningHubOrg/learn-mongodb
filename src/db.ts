@@ -124,18 +124,24 @@ class MockDbStore {
 
 export const mockDb = new MockDbStore();
 
-export async function connectDatabase(): Promise<{ isLive: boolean; uri?: string }> {
-  const uri = process.env.MONGODB_URI;
+// Connects when MONGODB_URI is set; otherwise the API answers from mockDb.
+// The URI is never logged: it usually carries a password.
+export async function connectDatabase(
+  uri: string | undefined = process.env.MONGODB_URI
+): Promise<{ isLive: boolean }> {
   if (!uri) {
     return { isLive: false };
   }
 
   try {
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 2000,
+      appName: 'learn-mongodb', // shows up in server logs and currentOp
+      serverSelectionTimeoutMS: 2000, // fail fast at startup instead of the 30s default
+      maxPoolSize: 20 // per process; size it against the server's connection limit
     });
-    return { isLive: true, uri };
+    return { isLive: true };
   } catch (err) {
+    console.error('MongoDB connection failed:', (err as Error).message);
     return { isLive: false };
   }
 }

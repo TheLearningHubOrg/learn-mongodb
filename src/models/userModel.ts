@@ -49,16 +49,17 @@ userSchema.virtual('fullName').get(function (this: IUserDocument) {
   return `${this.firstName} ${this.lastName}`.trim();
 });
 
-// Compound Index following ESR rule (department Equality, registrationDate Range)
-userSchema.index({ department: 1, registrationDate: -1 });
+// Serves GET /api/users?department=X, which filters on department (Equality)
+// and sorts by registrationDate (Sort). _id is the tie-breaker in the sort.
+userSchema.index({ department: 1, registrationDate: -1, _id: 1 });
 userSchema.index({ tags: 1 });
 
-// Pre-save hook: ensure email is lowercase
-userSchema.pre('save', function (next) {
+// Pre-save hook: normalise the email. A synchronous hook with no `next`
+// argument works in current Mongoose majors; the callback style is legacy.
+userSchema.pre('save', function () {
   if (this.email) {
     this.email = this.email.toLowerCase();
   }
-  next();
 });
 
 export const UserModel: Model<IUserDocument> =

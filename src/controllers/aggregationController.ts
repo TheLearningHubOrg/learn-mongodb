@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { UserModel } from '../models/userModel.js';
 import { mockDb } from '../db.js';
+import { findForbiddenPipelineKey } from '../sanitize.js';
 
 export async function runAggregationSandbox(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -15,10 +16,19 @@ export async function runAggregationSandbox(req: Request, res: Response, next: N
       return;
     }
 
+    const forbidden = findForbiddenPipelineKey(pipeline);
+    if (forbidden) {
+      res.status(400).json({ success: false, error: `${forbidden} is not allowed in the sandbox` });
+      return;
+    }
+
     const isConnected = mongoose.connection.readyState === 1;
 
     if (isConnected) {
-      const results = await UserModel.aggregate(pipeline);
+      // maxTimeMS stops a runaway pipeline on the server; the cap protects the response size.
+      const results = await UserModel.aggregate([...pipeline, { $limit: 1000 }]).option({
+        maxTimeMS: 2000
+      });
       res.json({
         success: true,
         source: 'mongodb',

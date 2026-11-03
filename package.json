@@ -1,34 +1,40 @@
 {
   "name": "learn-mongodb",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
-  "description": "Comprehensive enterprise curriculum, production guide, and interactive query/aggregation sandbox for MongoDB 8 and Mongoose 8.",
+  "description": "Learn MongoDB from the document model to staff-level operations: mongosh examples, an Express + Mongoose starter API, CI and Docker.",
   "main": "dist/server.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "vitest run"
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "examples": "bash examples/run-mongosh.sh"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/manthanank/learn-mongodb.git"
+    "url": "git+https://github.com/TheLearningHubOrg/learn-mongodb.git"
   },
   "keywords": [
     "mongodb",
+    "mongosh",
     "mongoose",
-    "nosql",
-    "database",
     "aggregation-framework",
-    "typescript",
-    "express"
+    "indexing",
+    "nosql",
+    "express",
+    "typescript"
   ],
   "author": "Manthan Ankolekar",
-  "license": "ISC",
+  "license": "MIT",
   "bugs": {
-    "url": "https://github.com/manthanank/learn-mongodb/issues"
+    "url": "https://github.com/TheLearningHubOrg/learn-mongodb/issues"
   },
-  "homepage": "https://github.com/manthanank/learn-mongodb#readme",
+  "homepage": "https://github.com/TheLearningHubOrg/learn-mongodb#readme",
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",

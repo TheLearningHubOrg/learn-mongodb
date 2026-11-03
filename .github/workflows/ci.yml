@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must match EXPOSE in the Dockerfile and the port the process listens on.
+  APP_PORT: "8080"
+  HEALTH_PATH: "/health"
+
+jobs:
+  test:
+    name: Typecheck, test (fallback and MongoDB 8), build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Unit tests plus the live suite against MongoDB 8
+        run: npm test
+        env:
+          MONGODB_TEST_URI: mongodb://localhost:27017/learn_mongodb_test
+      - run: npm run build
+
+  examples:
+    name: mongosh examples from the README
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: ShellCheck
+        run: shellcheck --severity=warning examples/*.sh
+      - name: Run every examples/mongosh script with the mongosh bundled in mongo:8
+        run: |
+          docker run --rm --network host -v "$PWD/examples:/examples:ro" \
+            mongo:8 bash /examples/run-mongosh.sh
+
+  docker:
+    name: Docker image builds and answers on APP_PORT
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: guide-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the container (fallback mode, then against MongoDB)
+        run: |
+          docker network create smoke
+          docker run -d --name mongo --network smoke mongo:8
+          docker run -d --name app-fallback -p 8080:${APP_PORT} guide-app:ci
+          docker run -d --name app-live --network smoke -p 8081:${APP_PORT} \
+            -e MONGODB_URI=mongodb://mongo:27017/learn_smoke guide-app:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:8080${HEALTH_PATH}" > /dev/null \
+              && curl -fsS "http://localhost:8081${HEALTH_PATH}" | grep -q '"mode":"mongodb-live"'; then
+              echo "Both containers answered on port ${APP_PORT}"
+              curl -fsS -X POST http://localhost:8081/api/users \
+                -H 'content-type: application/json' \
+                -d '{"firstName":"Smoke","lastName":"Test","email":"smoke@test.io"}' | grep -q '"source":"mongodb"'
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs app-fallback
+          docker logs app-live
+          exit 1

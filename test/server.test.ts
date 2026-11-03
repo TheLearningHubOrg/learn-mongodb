@@ -1,20 +1,34 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import { app } from './server.js';
-import { mockDb } from './db.js';
+import { readFileSync } from 'fs';
+import { app, VERSION } from '../src/server.js';
+import { mockDb } from '../src/db.js';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const releases = JSON.parse(readFileSync(new URL('../releases.json', import.meta.url), 'utf8'));
 
 describe('MongoDB Curriculum API & Aggregation Sandbox Suite', () => {
   beforeEach(() => {
     mockDb.reset();
   });
 
-  describe('GET /api/health', () => {
-    it('should return 200 with service metadata', async () => {
-      const res = await request(app).get('/api/health');
+  describe('Health endpoints', () => {
+    it('GET /health returns 200 for the container health check', async () => {
+      const res = await request(app).get('/health');
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('ok');
+      expect(res.body.mode).toBe('mock-engine-fallback');
+    });
+
+    it('GET /api/health reports the package version', async () => {
+      const res = await request(app).get('/api/health');
+      expect(res.status).toBe(200);
       expect(res.body.service).toBe('learn-mongodb-api');
-      expect(res.body.version).toBe('2.0.0');
+      expect(res.body.version).toBe(pkg.version);
+    });
+
+    it('package.json and releases.json carry the same version', () => {
+      expect(VERSION).toBe(releases.version);
     });
   });
 
@@ -82,6 +96,26 @@ describe('MongoDB Curriculum API & Aggregation Sandbox Suite', () => {
       expect(updateRes.body.data.salary).toBe(195000);
     });
 
+    it('should ignore operators and non-allow-listed fields in an update body', async () => {
+      const listRes = await request(app).get('/api/users');
+      const target = listRes.body.data[0];
+
+      const res = await request(app)
+        .put(`/api/users/${target._id}`)
+        .send({ $unset: { email: 1 }, email: 'hijack@evil.test', _id: 'x', salary: 1 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.email).toBe(target.email);
+      expect(res.body.data._id).toBe(target._id);
+      expect(res.body.data.salary).toBe(1);
+    });
+
+    it('should treat search text literally', async () => {
+      const res = await request(app).get('/api/users?search=.*');
+      expect(res.status).toBe(200);
+      expect(res.body.data.length).toBe(0);
+    });
+
     it('should delete a user document by ID', async () => {
       const listRes = await request(app).get('/api/users');
       const targetId = listRes.body.data[0]._id;
@@ -120,6 +154,14 @@ describe('MongoDB Curriculum API & Aggregation Sandbox Suite', () => {
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.results.length).toBeGreaterThan(0);
+    });
+
+    it('should refuse pipelines that write data', async () => {
+      const res = await request(app)
+        .post('/api/aggregate')
+        .send({ pipeline: [{ $match: {} }, { $merge: { into: 'other' } }] });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/\$merge/);
     });
 
     it('should return error when pipeline is not an array', async () => {

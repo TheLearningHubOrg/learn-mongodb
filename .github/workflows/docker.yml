@@ -1,25 +1,29 @@
+# Optional: publish the image to Docker Hub on every push to main.
+# Skips cleanly when DOCKERHUB_USERNAME / DOCKERHUB_PASSWORD are not set.
 name: Build and Publish Docker Image to DockerHub
 
 on:
   push:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Check for DockerHub credentials
+      - name: Check DockerHub Credentials
         id: check_creds
         run: |
           if [ -n "${{ secrets.DOCKERHUB_USERNAME }}" ] && [ -n "${{ secrets.DOCKERHUB_PASSWORD }}" ]; then
             echo "has_creds=true" >> $GITHUB_OUTPUT
           else
             echo "has_creds=false" >> $GITHUB_OUTPUT
-            echo "::notice::DockerHub credentials not configured. Skipping push step."
+            echo "DockerHub credentials not provided; skipping image push."
           fi
 
       - name: DockerHub Login
@@ -29,11 +33,17 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
-      - name: Build the Docker image
-        run: docker build . --file Dockerfile --tag learn-mongodb:latest
-
-      - name: Docker Push
+      - name: Set up Docker Buildx
         if: steps.check_creds.outputs.has_creds == 'true'
-        run: |
-          docker tag learn-mongodb:latest ${{ secrets.DOCKERHUB_USERNAME }}/learn-mongodb:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/learn-mongodb:latest
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push Docker image
+        if: steps.check_creds.outputs.has_creds == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:${{ github.sha }}
