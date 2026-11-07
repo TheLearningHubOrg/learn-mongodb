@@ -1,6 +1,7 @@
 {
   "name": "learn-mongodb",
   "version": "2.4.0",
+  "private": true,
   "type": "module",
   "description": "Learn MongoDB from the document model to staff-level operations: mongosh examples, an Express + Mongoose starter API, CI and Docker.",
   "main": "dist/server.js",
